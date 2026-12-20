@@ -1,0 +1,13 @@
+name = "openrouter-workspace-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Optional: set an allowlisted frontend origin before production.
+# [vars]
+# ALLOWED_ORIGIN = "https://your-app.example"
+#
+# Recommended single-owner setup:
+# npx wrangler secret put OPENROUTER_API_KEY
+#
+# Never commit the key to this file or the repository.
