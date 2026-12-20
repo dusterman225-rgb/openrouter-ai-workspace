@@ -1,0 +1,149 @@
+{
+  "project": {
+    "name": "OpenRouter AI Workspace",
+    "slug": "openrouter-ai-workspace",
+    "version": "1.0.0",
+    "purpose": "A web-first, desktop-ready multi-model AI workspace powered by OpenRouter.",
+    "budget": {
+      "initial_development_cost_usd": 0,
+      "paid_services_required": false,
+      "notes": "OpenRouter model usage may cost money. Free tiers and free models are subject to provider limits."
+    },
+    "platforms": [
+      "web",
+      "desktop"
+    ],
+    "repository": {
+      "provider": "GitHub",
+      "suggested_name": "openrouter-ai-workspace",
+      "default_branch": "main"
+    }
+  },
+  "decisions": {
+    "panel_arrangement": [
+      "docked",
+      "floating",
+      "vertical_split",
+      "horizontal_split",
+      "nested_split"
+    ],
+    "workspace_persistence": "automatic",
+    "ai_panels": "independent_model_and_conversation_per_panel",
+    "api_key_location": "Settings",
+    "api_key_handling": "entered_in_settings_and_held_in_memory_for_the_current_session; production persistent credential storage requires a secure backend or OS credential vault",
+    "desktop_strategy": "Tauri wrapper around shared web frontend"
+  },
+  "features": {
+    "openrouter": [
+      "live_model_catalog",
+      "model_search",
+      "provider_filter",
+      "favorites",
+      "per_panel_model_selection",
+      "streaming_chat",
+      "connection_test",
+      "usage_display_placeholder"
+    ],
+    "workspace": [
+      "draggable_panels",
+      "resizable_panels",
+      "docked_and_floating_modes",
+      "nested_split_design",
+      "autosave",
+      "restore_layout",
+      "workspace_presets"
+    ],
+    "ai": [
+      "independent_conversations",
+      "per_panel_model",
+      "per_panel_context",
+      "message_history",
+      "streaming_response",
+      "system_prompt"
+    ],
+    "tools": {
+      "notes": [
+        "project_scoped_notes",
+        "autosave_note_content"
+      ],
+      "projects": [
+        "create_and_switch_projects",
+        "project_scoped_panels"
+      ],
+      "browser": [
+        "url_navigation_panel",
+        "page_to_ai_context_future"
+      ],
+      "terminal": [
+        "terminal_panel_shell",
+        "sandboxed_execution_required_before_real_command_execution"
+      ]
+    },
+    "settings": [
+      "OpenRouter_API_key_entry",
+      "connection_test",
+      "model_catalog_refresh"
+    ]
+  },
+  "architecture": {
+    "frontend": [
+      "React",
+      "TypeScript",
+      "Vite",
+      "CSS",
+      "Zustand",
+      "Dockview"
+    ],
+    "backend": [
+      "Cloudflare Workers",
+      "OpenRouter API"
+    ],
+    "persistence": [
+      "IndexedDB_or_local_database_for_workspace_data"
+    ],
+    "desktop": [
+      "Tauri"
+    ],
+    "security": [
+      "Never commit API keys",
+      "Never log API keys",
+      "Do not execute terminal commands on the host",
+      "Treat browser content as untrusted",
+      "Use a sandbox for terminal execution"
+    ]
+  },
+  "api": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "routes": {
+      "GET /api/models": "Fetch the OpenRouter model catalog using the session-provided key.",
+      "POST /api/chat": "Forward chat completion requests and stream responses.",
+      "POST /api/test": "Validate API key connectivity."
+    },
+    "worker_secret_option": "OPENROUTER_API_KEY may be configured as a Cloudflare Worker secret for single-owner deployments."
+  },
+  "build_status": {
+    "included": [
+      "React app shell",
+      "model catalog fetch",
+      "model search and favorites",
+      "independent chat panels",
+      "session API key field in Settings",
+      "Cloudflare Worker proxy",
+      "notes panel",
+      "browser panel shell",
+      "terminal safety placeholder",
+      "project selector",
+      "JSON master specification"
+    ],
+    "not_yet_production_complete": [
+      "robust nested Dockview docking",
+      "floating-window drag manager",
+      "durable encrypted credential vault",
+      "true isolated browser",
+      "sandboxed terminal executor",
+      "Tauri native packaging and signing",
+      "full test suite",
+      "multi-user authentication"
+    ]
+  }
+}
