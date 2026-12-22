@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bot, BookOpen, FolderKanban, Globe, Terminal, Settings, Search, Star, Plus, Columns2, LayoutGrid, Send, X, Maximize2, Grip, PanelTop, Sparkles, RefreshCw, ExternalLink } from "lucide-react";
+import { Bot, BookOpen, FolderKanban, Globe, Settings, Search, Star, Plus, Columns2, LayoutGrid, Send, X, Maximize2, Grip, PanelTop, Sparkles, RefreshCw, ExternalLink } from "lucide-react";
 import { useStore } from "./store";
 import { fetchModels, streamChat, testConnection } from "./api";
 import type { WorkspacePanel } from "./types";
@@ -23,7 +23,7 @@ function PanelView({ panel }: { panel: WorkspacePanel }) {
     finally { setBusy(false); }
   }
   return <section className="panel" draggable onDragStart={e => e.dataTransfer.setData("text/panel-id", panel.id)}>
-    <header className="panel-head"><div className="panel-title"><Grip size={14}/>{panel.kind === "chat" ? <Bot/> : panel.kind === "notes" ? <BookOpen/> : panel.kind === "browser" ? <Globe/> : <Terminal/>}<strong>{panel.title}</strong><span className="project-chip">{panel.projectId}</span></div><div className="panel-actions">
+    <header className="panel-head"><div className="panel-title"><Grip size={14}/>{panel.kind === "chat" ? <Bot/> : panel.kind === "notes" ? <BookOpen/> : <Globe/>}<strong>{panel.title}</strong><span className="project-chip">{panel.projectId}</span></div><div className="panel-actions">
       {panel.kind === "chat" && <select value={modelId} onChange={e => updatePanel(panel.id, { modelId: e.target.value })}>{models.map(m => <option key={m.id} value={m.id}>{m.name || m.id}</option>)}</select>}
       <button className="tiny-icon" title="Toggle floating/docked" onClick={() => updatePanel(panel.id, { mode: panel.mode === "docked" ? "floating" : "docked" })}><Maximize2 size={14}/></button>
       <button className="tiny-icon" title="Close panel" onClick={() => closePanel(panel.id)}><X size={15}/></button>
@@ -31,7 +31,6 @@ function PanelView({ panel }: { panel: WorkspacePanel }) {
     {panel.kind === "chat" && <div className="chat-panel"><div className="messages">{panel.messages.length === 0 ? <div className="welcome"><div className="hero-icon"><Sparkles/></div><h2>What are we building today?</h2><p>This panel has its own model and conversation.</p></div> : panel.messages.map((m,i) => <div className={`message ${m.role}`} key={i}><b>{m.role === "user" ? "You" : "Assistant"}</b><div>{m.content || (busy ? "Thinking…" : "")}</div></div>)}{localError && <p className="error">{localError}</p>}</div><div className="composer"><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();} }} placeholder="Message this AI panel…"/><button className="send" disabled={busy} onClick={() => void send()}><Send size={16}/></button></div></div>}
     {panel.kind === "notes" && <div className="panel-body"><div className="subtle-label">PROJECT NOTE · AUTOSAVED LOCALLY</div><textarea className="notes-editor" value={panel.noteText || ""} onChange={e => updatePanel(panel.id, { noteText: e.target.value })} placeholder="Capture decisions, ideas, TODOs, and research…"/><p className="hint">Notes are currently stored in this browser profile.</p></div>}
     {panel.kind === "browser" && <div className="panel-body"><div className="address"><Globe size={15}/><input value={panel.url || ""} onChange={e => updatePanel(panel.id,{url:e.target.value})} onKeyDown={e => {if(e.key==="Enter"){let u=panel.url||"";if(!/^https?:\/\//.test(u))u="https://"+u;updatePanel(panel.id,{url:u});}}}/><button onClick={() => {let u=panel.url||"";if(!/^https?:\/\//.test(u))u="https://"+u;updatePanel(panel.id,{url:u});}}>Go</button><button title="Open in new tab" onClick={() => window.open(panel.url,"_blank","noopener,noreferrer")}><ExternalLink size={14}/></button></div><div className="browser-placeholder"><Globe size={30}/><strong>Browser workspace</strong><span>For safety and compatibility, websites open in a separate browser tab in this starter.</span></div></div>}
-    {panel.kind === "terminal" && <div className="terminal-body"><div className="terminal-line"><span>workspace</span> $ <span className="muted">Terminal execution is disabled until an isolated sandbox is configured.</span></div><p className="hint">No commands are executed on your device by this prototype.</p></div>}
   </section>;
 }
 
@@ -46,7 +45,7 @@ export default function App() {
   const activeProject=projects.find(p=>p.id===activeProjectId);
   return <div className="app-shell">
     <header className="topbar"><div className="brand"><div className="brand-mark">O</div><div><strong>OpenRouter Workspace</strong><small>Multi-model studio</small></div></div>
-      <nav className="tools"><button onClick={()=>addPanel("notes")}><BookOpen/> Notes</button><button onClick={()=>{const n=prompt("New project name");if(n?.trim())addProject(n.trim());}}><FolderKanban/> Projects</button><button onClick={()=>addPanel("browser")}><Globe/> Browser</button><button onClick={()=>addPanel("terminal")}><Terminal/> Terminal</button></nav>
+      <nav className="tools"><button onClick={()=>addPanel("notes")}><BookOpen/> Notes</button><button onClick={()=>{const n=prompt("New project name");if(n?.trim())addProject(n.trim());}}><FolderKanban/> Projects</button><button onClick={()=>addPanel("browser")}><Globe/> Browser</button></nav>
       <select className="project-select" value={activeProjectId} onChange={e=>setActiveProject(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="icon-button" title="Settings" onClick={()=>{setKeyDraft(apiKey);setSettings(true);}}><Settings/></button>
     </header>
