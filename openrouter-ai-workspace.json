@@ -73,10 +73,6 @@
       "browser": [
         "url_navigation_panel",
         "page_to_ai_context_future"
-      ],
-      "terminal": [
-        "terminal_panel_shell",
-        "sandboxed_execution_required_before_real_command_execution"
       ]
     },
     "settings": [
@@ -107,9 +103,7 @@
     "security": [
       "Never commit API keys",
       "Never log API keys",
-      "Do not execute terminal commands on the host",
-      "Treat browser content as untrusted",
-      "Use a sandbox for terminal execution"
+      "Treat browser content as untrusted"
     ]
   },
   "api": {
@@ -131,7 +125,6 @@
       "Cloudflare Worker proxy",
       "notes panel",
       "browser panel shell",
-      "terminal safety placeholder",
       "project selector",
       "JSON master specification"
     ],
@@ -140,7 +133,6 @@
       "floating-window drag manager",
       "durable encrypted credential vault",
       "true isolated browser",
-      "sandboxed terminal executor",
       "Tauri native packaging and signing",
       "full test suite",
       "multi-user authentication"
