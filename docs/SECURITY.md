@@ -6,6 +6,4 @@
 - Restrict Worker CORS to the actual application origin.
 - Apply rate limits and request size limits before public deployment.
 - Treat browser pages and uploaded files as untrusted content.
-- Do not execute terminal commands on the host machine.
-- Terminal execution requires isolated containers/VMs, filesystem allowlists, network restrictions, timeouts and resource quotas.
 - Do not expose Worker secrets to browser code.
