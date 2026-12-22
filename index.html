@@ -1,3 +1,165 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#10131b"/><title>OpenRouter AI Workspace</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#10131b"/><title>OpenRouter AI Workspace</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0c111a;color:#e8edf6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.app-shell{height:100vh;min-height:560px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% -20%,#202b42,#101722 45%,#0c111a 80%)}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit;border:0}.topbar{height:66px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #273142;background:#101722e8}.brand{display:flex;align-items:center;gap:10px;min-width:205px}.brand-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#8b7cff,#4c6fff);font-weight:800;color:white}.brand strong,.brand small{display:block}.brand strong{font-size:13px}.brand small{font-size:10px;color:#8793a8;margin-top:2px}.tools{display:flex;gap:4px;flex:1}.tools button,.icon-button{display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:8px;background:transparent;color:#aab5c7;font-size:12px}.tools svg,.icon-button svg{width:16px;height:16px}.tools button:hover,.icon-button:hover,.tiny-icon:hover{background:#202b3c;color:white}.project-select,.panel-actions select{background:#202c3d;color:#cbd5e5;border:1px solid #344257;border-radius:6px;padding:7px;font-size:11px;max-width:160px}.workspace{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(220px,1fr);gap:12px;flex:1;min-height:0;overflow:auto}.workspace.columns{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}.panel{display:flex;flex-direction:column;min-height:220px;min-width:0;border:1px solid #2a3547;border-radius:12px;background:#151d2a;overflow:hidden;box-shadow:0 8px 30px #0002}.panel-head{height:42px;flex-shrink:0;border-bottom:1px solid #293447;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#182231}.panel-title,.panel-actions{display:flex;align-items:center;gap:8px;color:#9eacc0;min-width:0}.panel-title svg{width:15px;height:15px;flex-shrink:0}.panel-title strong{font-size:11px;color:#e5eaf4;white-space:nowrap}.project-chip{font-size:9px;color:#71829a;overflow:hidden;text-overflow:ellipsis}.panel-actions select{max-width:145px;padding:5px;font-size:10px}.tiny-icon{display:grid;place-items:center;background:transparent;color:#8492a8;padding:5px;border-radius:6px}.tiny-icon svg{width:14px;height:14px}.chat-panel{display:flex;flex-direction:column;flex:1;min-height:0}.messages{flex:1;overflow:auto;padding:14px}.welcome{text-align:center;padding:35px 10px}.hero-icon{margin:0 auto 12px;width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:#273451;color:#9ca8ff}.welcome h2{font-size:17px;margin:0 0 7px}.welcome p{font-size:11px;color:#8997ac}.message{max-width:92%;padding:9px 11px;margin:8px 0;border-radius:9px;background:#202b3c;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.message.user{margin-left:auto;background:#293965}.message b{display:block;font-size:10px;color:#aebdff;margin-bottom:5px}.composer{display:flex;align-items:center;gap:8px;margin:10px;border:1px solid #354258;background:#101722;border-radius:9px;padding:7px}.composer textarea{resize:vertical;min-height:38px;max-height:100px;flex:1;background:transparent;border:0;outline:0;color:#edf1f8;font-size:11px;padding:8px}.send{width:32px;height:32px;display:grid;place-items:center;background:#6478f5;border-radius:8px}.send:disabled{opacity:.5}.panel-body{padding:13px;display:flex;flex-direction:column;flex:1;min-height:0}.subtle-label{font-size:9px;letter-spacing:1px;color:#75849b}.notes-editor{flex:1;min-height:110px;resize:none;background:transparent;border:0;outline:0;color:#dce4f2;padding:12px 0;font-size:12px}.hint{font-size:10px;color:#8290a5;line-height:1.5}.address{display:flex;align-items:center;gap:8px;background:#101722;border:1px solid #344157;border-radius:7px;padding:7px 9px}.address input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:11px}.address button{background:#293955;border-radius:5px;padding:5px 9px;font-size:10px}.browser-placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#8090a7;text-align:center}.browser-placeholder strong{font-size:12px;color:#cbd5e5}.browser-placeholder span{font-size:10px;max-width:260px}.muted{color:#718096}.empty-workspace{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8e9bb0}.empty-workspace h2{font-size:17px}.primary,.secondary{display:inline-flex;align-items:center;gap:7px;border-radius:7px;padding:9px 12px;font-size:11px;font-weight:600}.primary{background:#6478f5;color:white}.secondary{background:#28364b;color:#d7e0ef}.primary.small{padding:7px 9px}.model-dock{position:relative;min-height:67px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:9px 15px;border-top:1px solid #2b374a;background:#111925}.dock-label{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:1px;color:#7f8da3}.dock-label svg{width:15px}.model-select,.dock-search{display:flex;align-items:center;gap:8px;border:1px solid #35435a;background:#1b2636;border-radius:7px;padding:9px 11px;font-size:11px}.model-select svg,.dock-search svg{width:15px}.dock-search{color:#a0aec1}.favorite-strip{display:flex;align-items:center;gap:7px;flex:1;min-width:0;overflow:auto}.favorite-label{display:flex;align-items:center;gap:5px;color:#aab5c7;font-size:10px;white-space:nowrap}.favorite-label svg{width:14px}.favorite{padding:7px 10px;border-radius:6px;background:#202c3c;color:#aebbd0;font-size:10px;white-space:nowrap}.dock-actions{display:flex;align-items:center;gap:5px}.model-popover{position:absolute;bottom:75px;left:165px;width:min(390px,calc(100vw - 25px));background:#182231;border:1px solid #3a4960;border-radius:11px;box-shadow:0 18px 55px #0009;padding:12px;z-index:5}.picker-heading,.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.picker-heading strong{font-size:12px}.search-box{display:flex;align-items:center;gap:8px;background:#0f1722;border:1px solid #344258;border-radius:7px;padding:8px;color:#8190a7}.search-box svg{width:14px}.search-box input{background:transparent;border:0;outline:0;color:white;width:100%;font-size:11px}.refresh{margin:8px 0;background:#293955;border-radius:6px;padding:7px 9px;font-size:10px}.refresh svg{width:12px;vertical-align:middle}.model-list{max-height:230px;overflow:auto}.model-row{display:flex;align-items:center;border-bottom:1px solid #263245}.model-choice{flex:1;text-align:left;background:transparent;padding:9px 5px;font-size:11px}.model-choice small{display:block;color:#8290a5;font-size:9px;margin-top:3px}.star-button{background:transparent;color:#718097;padding:7px}.star-button svg{width:15px}.star-button.on{color:#f3c96b}.modal-backdrop{position:fixed;inset:0;background:#05080dcc;display:grid;place-items:center;z-index:10}.settings-modal{width:min(460px,calc(100vw - 30px));background:#192333;border:1px solid #3b4a61;border-radius:13px;padding:19px;box-shadow:0 20px 80px #0009}.settings-modal h2{font-size:17px;margin:0}.settings-modal label{display:block;font-size:11px;margin:18px 0 7px;color:#bdc8d9}.settings-modal>input{width:100%;padding:10px;border:1px solid #3b4a61;border-radius:7px;background:#0e1621;color:white;font-size:11px}.settings-actions{display:flex;gap:7px;flex-wrap:wrap}.error{font-size:11px;color:#ff9a9a}@media(max-width:760px){.topbar{padding:0 9px;gap:7px}.brand{min-width:0;flex:1}.brand strong{font-size:11px}.tools{gap:1px}.tools button{padding:8px;font-size:0}.tools button svg{width:17px;height:17px}.project-select{max-width:95px}.workspace,.workspace.columns{grid-template-columns:1fr;grid-auto-rows:minmax(240px,1fr)}.model-dock{flex-wrap:wrap;gap:7px;padding:8px}.dock-label{display:none}.favorite-strip{order:3;flex-basis:100%}.dock-actions{margin-left:auto}.dock-search{display:none}.model-popover{left:8px;bottom:105px}.brand small{display:none}}
+.topbar .sp{flex:1}.panel-head select{max-width:130px}.model-popover{left:12px}.chip{cursor:pointer}.hidden{display:none!important}.toprow{display:flex;gap:6px}
+.settings-modal input[type=text],.settings-modal input[type=password],.settings-modal input[type=url]{width:100%;padding:10px;border:1px solid #3b4a61;border-radius:7px;background:#0e1621;color:white;font-size:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:11px;color:#bdc8d9;margin:10px 0}
+.app-shell{height:100dvh}.model-dock{flex-wrap:wrap}
+@media(max-width:760px){.topbar{height:auto;flex-wrap:wrap;padding:8px;gap:6px}.brand{flex:1}.tools{order:3;flex-basis:100%}.tools button{font-size:12px}.icon-button{padding:8px}}
+</style></head>
+<body>
+<div class="app-shell">
+  <header class="topbar"><div class="brand"><div class="brand-mark">O</div><div><strong>OpenRouter Workspace</strong><small>Multi-model studio</small></div></div>
+    <nav class="tools"><button id="bNotes">＋ Notes</button><button id="bProj">＋ Project</button><button id="bBrowser">＋ Browser</button></nav>
+    <select class="project-select" id="projSel"></select>
+    <button class="icon-button" id="bSettings" title="Settings">⚙ Settings</button>
+  </header>
+  <main class="workspace" id="ws"></main>
+  <footer class="model-dock">
+    <div class="dock-label"><span>MODEL DOCK</span></div>
+    <button class="model-select" id="bPicker"><span id="pickerLabel">Load OpenRouter models</span> <span>▴</span></button>
+    <div class="favorite-strip" id="favs"></div>
+    <div class="dock-actions"><button class="primary small" id="bChat">＋ AI panel</button></div>
+    <div class="model-popover hidden" id="pop">
+      <div class="picker-heading"><strong>OpenRouter model catalog</strong><button class="tiny-icon" id="bPopX">✕</button></div>
+      <div class="search-box"><input id="q" placeholder="Search models…"/></div>
+      <button class="refresh" id="bRefresh">Refresh live catalog</button>
+      <p class="error" id="perr"></p>
+      <div class="model-list" id="mlist"></div>
+    </div>
+  </footer>
+  <div class="modal-backdrop hidden" id="modal"><div class="settings-modal">
+    <div class="modal-head"><h2>Settings</h2><button class="tiny-icon" id="bModalX">✕</button></div>
+    <label>OpenRouter API key</label><input type="password" id="key" placeholder="sk-or-…" autocomplete="off"/>
+    <label class="chk"><input type="checkbox" id="remember"/> Remember this key on this device</label>
+    <p class="hint">By default the key lives only in this page and disappears when you close or refresh it. If you tick "remember", it is saved unencrypted in this browser on this device only. Use it only on a phone or computer you trust, and use an OpenRouter key with a spending limit.</p>
+    <label>Worker URL (optional)</label><input type="url" id="base" placeholder="https://your-worker.workers.dev/api"/>
+    <p class="hint">Leave blank to talk to OpenRouter directly from this page. If you deploy the included Worker, put its /api address here.</p>
+    <div class="settings-actions"><button class="primary" id="bSave">Save</button><button class="secondary" id="bTest">Test connection</button><button class="secondary" id="bLoad">Load models</button></div>
+    <p class="hint" id="status"></p>
+  </div></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var LS="orw-workspace-v2";
+var st={projects:[{id:"project-default",name:"My Workspace"}],active:"project-default",panels:[],favorites:[],models:[],apiKey:"",base:"",remember:false};
+try{var p=JSON.parse(localStorage.getItem(LS)||"{}");
+ if(Array.isArray(p.projects)&&p.projects.length)st.projects=p.projects;
+ if(p.active)st.active=p.active;
+ if(Array.isArray(p.panels))st.panels=p.panels.filter(function(x){return x&&["chat","notes","browser"].indexOf(x.kind)>-1&&Array.isArray(x.messages)});
+ if(Array.isArray(p.favorites))st.favorites=p.favorites;
+ st.base=p.base||"";st.remember=!!p.remember;if(st.remember)st.apiKey=p.apiKey||"";
+}catch(e){}
+if(!st.panels.length){var pid=st.projects[0].id;
+ st.panels=[{id:"chat-1",kind:"chat",title:"AI Assistant",modelId:"",projectId:pid,messages:[],noteText:"",url:""},{id:"notes-1",kind:"notes",title:"Project Notes",projectId:pid,messages:[],noteText:"",url:""}];}
+function save(){try{localStorage.setItem(LS,JSON.stringify({projects:st.projects,active:st.active,panels:st.panels,favorites:st.favorites,base:st.base,remember:st.remember,apiKey:st.remember?st.apiKey:""}))}catch(e){}}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function apiBase(){return st.base?st.base.replace(/\/+$/,""):"https://openrouter.ai/api/v1"}
+function direct(){return !st.base}
+async function fetchModels(){
+ var r=await fetch(direct()?apiBase()+"/models":apiBase()+"/models",{headers:st.apiKey?{Authorization:"Bearer "+st.apiKey}:{}});
+ if(!r.ok)throw new Error("Model list failed ("+r.status+")");var d=await r.json();return d.data||[];}
+async function testKey(){
+ if(!st.apiKey&&direct())throw new Error("Enter a key first.");
+ var r=await fetch(direct()?apiBase()+"/auth/key":apiBase()+"/test",direct()?{headers:{Authorization:"Bearer "+st.apiKey}}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apiKey:st.apiKey})});
+ if(!r.ok)throw new Error("Key was rejected ("+r.status+").");return "Connection successful.";}
+async function stream(model,msgs,onTok){
+ var url=apiBase()+(direct()?"/chat/completions":"/chat");
+ var hdr={"Content-Type":"application/json"};if(direct()||st.apiKey)hdr.Authorization="Bearer "+st.apiKey;
+ var body=direct()?{model:model,messages:msgs,stream:true}:{apiKey:st.apiKey,model:model,messages:msgs,stream:true};
+ var r=await fetch(url,{method:"POST",headers:hdr,body:JSON.stringify(body)});
+ if(!r.ok||!r.body){var t="";try{t=(await r.json()).error;t=typeof t==="string"?t:(t&&t.message)||""}catch(e){}throw new Error("Chat failed ("+r.status+")"+(t?": "+t:""))}
+ var rd=r.body.getReader(),dec=new TextDecoder(),buf="";
+ for(;;){var x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});var lines=buf.split("\n");buf=lines.pop()||"";
+  for(var i=0;i<lines.length;i++){var l=lines[i];if(l.indexOf("data:")!==0)continue;var raw=l.slice(5).trim();if(raw==="[DONE]")return;
+   try{var j=JSON.parse(raw);var tk=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(tk)onTok(tk)}catch(e){}}}
+}
+function projName(id){var p=st.projects.filter(function(x){return x.id===id})[0];return p?p.name:""}
+function modelName(id){var m=st.models.filter(function(x){return x.id===id})[0];return m?(m.name||m.id):id}
+function addPanel(kind){
+ var names={chat:"AI Assistant",notes:"Notes",browser:"Browser"};
+ st.panels.push({id:kind+"-"+Date.now(),kind:kind,title:names[kind],modelId:(st.models[0]&&st.models[0].id)||"",projectId:st.active,messages:[],noteText:"",url:"https://example.com"});
+ save();render();}
+function msgEl(m,busy){var d=el("div","message "+m.role);d.appendChild(el("b",null,m.role==="user"?"You":"Assistant"));var c=el("div",null,m.content||(busy?"Thinking…":""));d.appendChild(c);return {d:d,c:c}}
+function panelView(p){
+ var s=el("section","panel");
+ var h=el("header","panel-head"),t=el("div","panel-title");t.appendChild(el("strong",null,p.title));t.appendChild(el("span","project-chip",projName(p.projectId)));h.appendChild(t);
+ var a=el("div","panel-actions");
+ if(p.kind==="chat"){var sel=el("select");
+  var o0=el("option",null,st.models.length?"Choose model":"Load models first");o0.value="";sel.appendChild(o0);
+  var found=false;st.models.forEach(function(m){var o=el("option",null,m.name||m.id);o.value=m.id;if(m.id===p.modelId){o.selected=true;found=true}sel.appendChild(o)});
+  if(p.modelId&&!found){var o=el("option",null,p.modelId);o.value=p.modelId;o.selected=true;sel.appendChild(o)}
+  sel.onchange=function(){p.modelId=sel.value;save()};a.appendChild(sel);}
+ var x=el("button","tiny-icon","✕");x.title="Close panel";x.onclick=function(){st.panels=st.panels.filter(function(q){return q!==p});save();render()};a.appendChild(x);
+ h.appendChild(a);s.appendChild(h);
+ if(p.kind==="chat"){
+  var cp=el("div","chat-panel"),ms=el("div","messages");
+  var err=el("p","error");
+  function paint(){ms.textContent="";if(!p.messages.length){var w=el("div","welcome");w.appendChild(el("h2",null,"What are we building today?"));w.appendChild(el("p",null,"This panel has its own model and conversation."));ms.appendChild(w)}
+   else p.messages.forEach(function(m){ms.appendChild(msgEl(m,false).d)});ms.appendChild(err);ms.scrollTop=ms.scrollHeight}
+  paint();
+  var comp=el("div","composer"),ta=el("textarea");ta.placeholder="Message this AI panel…";
+  var send=el("button","send","➤");var busy=false;
+  async function go(){
+   var text=ta.value.trim();if(!text||busy)return;ta.value="";err.textContent="";
+   p.messages.push({role:"user",content:text});paint();save();
+   if(!st.apiKey&&direct()){err.textContent="Add your OpenRouter API key in Settings first.";return}
+   if(!p.modelId){err.textContent="Choose a model (Model Dock below, or the menu on this panel).";return}
+   busy=true;send.disabled=true;
+   var hist=p.messages.slice(),ans={role:"assistant",content:""};p.messages.push(ans);
+   var ref=msgEl(ans,true);ms.insertBefore(ref.d,err);ms.scrollTop=ms.scrollHeight;
+   try{await stream(p.modelId,hist,function(tk){ans.content+=tk;ref.c.textContent=ans.content;ms.scrollTop=ms.scrollHeight})}
+   catch(e){err.textContent=e.message||"Request failed";if(!ans.content){p.messages.pop();ref.d.remove()}}
+   busy=false;send.disabled=false;save();}
+  send.onclick=go;ta.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}};
+  comp.appendChild(ta);comp.appendChild(send);cp.appendChild(ms);cp.appendChild(comp);s.appendChild(cp);
+ }else if(p.kind==="notes"){
+  var b=el("div","panel-body");b.appendChild(el("div","subtle-label","PROJECT NOTE · AUTOSAVED LOCALLY"));
+  var n=el("textarea","notes-editor");n.placeholder="Capture decisions, ideas, TODOs, and research…";n.value=p.noteText||"";n.oninput=function(){p.noteText=n.value;save()};
+  b.appendChild(n);b.appendChild(el("p","hint","Notes are stored in this browser on this device."));s.appendChild(b);
+ }else{
+  var b2=el("div","panel-body"),ad=el("div","address"),inp=el("input");inp.value=p.url||"";inp.oninput=function(){p.url=inp.value;save()};
+  function open(){var u=inp.value.trim();if(!/^https?:\/\//.test(u))u="https://"+u;inp.value=u;p.url=u;save();window.open(u,"_blank","noopener,noreferrer")}
+  inp.onkeydown=function(e){if(e.key==="Enter")open()};
+  var go2=el("button",null,"Open ↗");go2.onclick=open;ad.appendChild(inp);ad.appendChild(go2);b2.appendChild(ad);
+  var ph=el("div","browser-placeholder");ph.appendChild(el("strong",null,"Browser workspace"));ph.appendChild(el("span",null,"For safety, websites open in a separate browser tab."));b2.appendChild(ph);s.appendChild(b2);
+ }
+ return s}
+function render(){
+ var ps=$("projSel");ps.textContent="";st.projects.forEach(function(p){var o=el("option",null,p.name);o.value=p.id;if(p.id===st.active)o.selected=true;ps.appendChild(o)});
+ var ws=$("ws");ws.textContent="";var mine=st.panels.filter(function(p){return p.projectId===st.active});
+ mine.forEach(function(p){ws.appendChild(panelView(p))});
+ if(!mine.length){var e=el("div","empty-workspace");e.appendChild(el("h2",null,"Your workspace is empty"));var b=el("button","primary","＋ Add AI panel");b.onclick=function(){addPanel("chat")};e.appendChild(b);ws.appendChild(e)}
+ $("pickerLabel").textContent=st.models.length?"Choose model":"Load OpenRouter models";
+ var f=$("favs");f.textContent="";f.appendChild(el("span","favorite-label","★ Favorites"));
+ st.favorites.forEach(function(id){var m=st.models.filter(function(x){return x.id===id})[0];if(!m)return;var b=el("button","favorite",m.name||m.id);b.onclick=function(){applyModel(id)};f.appendChild(b)});
+ paintList()}
+function applyModel(id){st.panels.forEach(function(p){if(p.kind==="chat"&&p.projectId===st.active)p.modelId=id});save();$("pop").classList.add("hidden");render()}
+function paintList(){
+ var q=$("q").value.toLowerCase(),L=$("mlist");L.textContent="";
+ st.models.filter(function(m){return (m.name||m.id).toLowerCase().indexOf(q)>-1||m.id.toLowerCase().indexOf(q)>-1}).slice(0,200).forEach(function(m){
+  var r=el("div","model-row"),b=el("button","model-choice",m.name||m.id);b.appendChild(el("small",null,m.id+" · context "+(m.context_length?m.context_length.toLocaleString():"unknown")));
+  b.onclick=function(){applyModel(m.id)};
+  var s=el("button","star-button"+(st.favorites.indexOf(m.id)>-1?" on":""),st.favorites.indexOf(m.id)>-1?"★":"☆");
+  s.onclick=function(){var i=st.favorites.indexOf(m.id);if(i>-1)st.favorites.splice(i,1);else st.favorites.push(m.id);save();render()};
+  r.appendChild(b);r.appendChild(s);L.appendChild(r)})}
+async function loadModels(){$("perr").textContent="";$("bRefresh").textContent="Loading…";
+ try{st.models=await fetchModels();render()}catch(e){$("perr").textContent=(e.message||"Could not load models")+". Check your connection.";$("status").textContent=$("perr").textContent}
+ $("bRefresh").textContent="Refresh live catalog"}
+$("bNotes").onclick=function(){addPanel("notes")};$("bBrowser").onclick=function(){addPanel("browser")};$("bChat").onclick=function(){addPanel("chat")};
+$("bProj").onclick=function(){var n=prompt("New project name");if(n&&n.trim()){var p={id:"project-"+Date.now(),name:n.trim()};st.projects.push(p);st.active=p.id;save();render()}};
+$("projSel").onchange=function(){st.active=this.value;save();render()};
+$("bPicker").onclick=function(){$("pop").classList.toggle("hidden");if(!st.models.length)loadModels()};
+$("bPopX").onclick=function(){$("pop").classList.add("hidden")};$("bRefresh").onclick=loadModels;$("q").oninput=paintList;
+$("bSettings").onclick=function(){$("key").value=st.apiKey;$("base").value=st.base;$("remember").checked=st.remember;$("status").textContent="";$("modal").classList.remove("hidden")};
+$("bModalX").onclick=function(){$("modal").classList.add("hidden")};
+$("modal").onclick=function(e){if(e.target===this)this.classList.add("hidden")};
+function readSettings(){st.apiKey=$("key").value.trim();st.base=$("base").value.trim();st.remember=$("remember").checked;save()}
+$("bSave").onclick=function(){readSettings();$("status").textContent=st.remember?"Saved on this device.":"Key held in memory for this session only."};
+$("bTest").onclick=async function(){readSettings();$("status").textContent="Testing…";try{$("status").textContent=await testKey()}catch(e){$("status").textContent=e.message}};
+$("bLoad").onclick=async function(){readSettings();$("status").textContent="Loading models…";await loadModels();if(st.models.length)$("status").textContent=st.models.length+" models loaded."};
+render();loadModels();
+})();
+</script></body></html>
