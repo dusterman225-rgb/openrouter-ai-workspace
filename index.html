@@ -5,7 +5,17 @@
 .settings-modal input[type=text],.settings-modal input[type=password],.settings-modal input[type=url]{width:100%;padding:10px;border:1px solid #3b4a61;border-radius:7px;background:#0e1621;color:white;font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;font-size:11px;color:#bdc8d9;margin:10px 0}
 .app-shell{height:100dvh}.model-dock{flex-wrap:wrap}
-@media(max-width:760px){.topbar{height:auto;flex-wrap:wrap;padding:8px;gap:6px}.brand{flex:1}.tools{order:3;flex-basis:100%}.tools button{font-size:12px}.icon-button{padding:8px}}
+@media(max-width:760px){.workspace,.workspace.columns{grid-auto-rows:minmax(460px,auto)}.panel{min-height:460px}.topbar{height:auto;flex-wrap:wrap;padding:8px;gap:6px}.brand{flex:1}.tools{order:3;flex-basis:100%}.tools button{font-size:12px}.icon-button{padding:8px}}
+.message p{margin:0 0 9px}.message p:last-child{margin-bottom:0}.mbody{white-space:normal}.message h2,.message h3,.message h4,.message h5,.message h6{margin:14px 0 6px;line-height:1.3}.message h2{font-size:16px}.message h3{font-size:14px}.message h4,.message h5,.message h6{font-size:13px}
+.message ul,.message ol{margin:6px 0 10px;padding-left:20px}.message li{margin:3px 0}.message a{color:#9ca8ff}.message hr{border:0;border-top:1px solid #34425a;margin:12px 0}.message blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #4c5d85;color:#b6c2d6}
+.message code{background:#0e1621;padding:1px 5px;border-radius:4px;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.code{margin:10px 0;border:1px solid #2f3d54;border-radius:8px;overflow:hidden;background:#0b111a}.ch{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#18222f;font-size:10px;color:#93a2b8}.ch .sp{flex:1}.ch button{background:#28364b;border-radius:5px;padding:4px 8px;font-size:10px}
+.code pre{margin:0;padding:10px;overflow:auto;max-height:420px}.code pre code{background:none;padding:0;font-size:11px;line-height:1.5;white-space:pre}
+.tscroll{overflow-x:auto;margin:8px 0}.message table{border-collapse:collapse;font-size:11px;min-width:100%}.message th,.message td{border:1px solid #34425a;padding:6px 9px;text-align:left;white-space:nowrap}.message th{background:#1d293b}
+.mtools{display:flex;gap:6px;margin-top:8px}.mtools button{background:transparent;border:1px solid #34425a;border-radius:5px;padding:3px 8px;font-size:10px;color:#93a2b8}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px}.chips .chip{background:#28364b;border-radius:12px;padding:4px 10px;font-size:10px}
+.bframe{flex:1;min-height:200px;width:100%;border:1px solid #2a3547;border-radius:8px;background:#fff;margin-top:8px}.toprow{margin:6px 0}
+#viewer{position:fixed;inset:0;background:#05080dee;z-index:20;display:flex;flex-direction:column}#viewer .vh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:12px}#vframe{flex:1;border:0;background:#fff;margin:0 10px 10px;border-radius:8px}
 </style></head>
 <body>
 <div class="app-shell">
@@ -28,6 +38,7 @@
       <div class="model-list" id="mlist"></div>
     </div>
   </footer>
+  <div id="viewer" class="hidden"><div class="vh"><strong>Preview (runs in a sandbox)</strong><button class="secondary" id="vclose">Close</button></div><iframe id="vframe" sandbox="allow-scripts allow-forms allow-modals"></iframe></div>
   <div class="modal-backdrop hidden" id="modal"><div class="settings-modal">
     <div class="modal-head"><h2>Settings</h2><button class="tiny-icon" id="bModalX">✕</button></div>
     <label>OpenRouter API key</label><input type="password" id="key" placeholder="sk-or-…" autocomplete="off"/>
@@ -37,6 +48,7 @@
     <p class="hint">Leave blank to talk to OpenRouter directly from this page. If you deploy the included Worker, put its /api address here.</p>
     <div class="settings-actions"><button class="primary" id="bSave">Save</button><button class="secondary" id="bTest">Test connection</button><button class="secondary" id="bLoad">Load models</button></div>
     <p class="hint" id="status"></p>
+    <label>Backup &amp; restore</label><div class="settings-actions"><button class="secondary" id="bBack">⬇ Download backup</button><button class="secondary" id="bRest">⬆ Restore backup</button></div><p class="hint">A backup holds your projects, panels, conversations and notes (not images or your key).</p>
   </div></div>
 </div>
 <script>
@@ -54,7 +66,8 @@ try{var p=JSON.parse(localStorage.getItem(LS)||"{}");
 }catch(e){}
 if(!st.panels.length){var pid=st.projects[0].id;
  st.panels=[{id:"chat-1",kind:"chat",title:"AI Assistant",modelId:"",projectId:pid,messages:[],noteText:"",url:""},{id:"notes-1",kind:"notes",title:"Project Notes",projectId:pid,messages:[],noteText:"",url:""}];}
-function save(){try{localStorage.setItem(LS,JSON.stringify({projects:st.projects,active:st.active,panels:st.panels,favorites:st.favorites,base:st.base,remember:st.remember,apiKey:st.remember?st.apiKey:""}))}catch(e){}}
+function snap(){return {projects:st.projects,active:st.active,panels:st.panels,favorites:st.favorites}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(Object.assign(snap(),{base:st.base,remember:st.remember,apiKey:st.remember?st.apiKey:""}),function(k,v){return k==="imgs"?undefined:v}))}catch(e){}}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function apiBase(){return st.base?st.base.replace(/\/+$/,""):"https://openrouter.ai/api/v1"}
 function direct(){return !st.base}
@@ -82,7 +95,56 @@ function addPanel(kind){
  var names={chat:"AI Assistant",notes:"Notes",browser:"Browser"};
  st.panels.push({id:kind+"-"+Date.now(),kind:kind,title:names[kind],modelId:(st.models[0]&&st.models[0].id)||"",projectId:st.active,messages:[],noteText:"",url:"https://example.com"});
  save();render();}
-function msgEl(m,busy){var d=el("div","message "+m.role);d.appendChild(el("b",null,m.role==="user"?"You":"Assistant"));var c=el("div",null,m.content||(busy?"Thinking…":""));d.appendChild(c);return {d:d,c:c}}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function inl(s){
+ var codes=[];s=s.replace(/`([^`\n]+)`/g,function(_,c){codes.push(c);return "\u0001"+(codes.length-1)+"\u0001"});
+ s=esc(s);
+ s=s.replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_\n]+)__/g,"<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/~~([^~\n]+)~~/g,"<del>$1</del>");
+ s=s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+ s=s.replace(/\u0001(\d+)\u0001/g,function(_,i){return "<code>"+esc(codes[+i])+"</code>"});
+ return s}
+function cells(l){l=l.trim();if(l[0]==="|")l=l.slice(1);if(l[l.length-1]==="|")l=l.slice(0,-1);return l.split("|").map(function(c){return c.trim()})}
+function blocks(t){
+ var L=t.split("\n"),o=[],i=0;
+ while(i<L.length){var l=L[i];
+  if(!l.trim()){i++;continue}
+  var h=l.match(/^(#{1,6})\s+(.*)$/);
+  if(h){var n=Math.min(h[1].length+1,6);o.push("<h"+n+">"+inl(h[2])+"</h"+n+">");i++;continue}
+  if(/^\s*([-*_])\1{2,}\s*$/.test(l)){o.push("<hr>");i++;continue}
+  if(l.indexOf("|")>-1&&i+1<L.length&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i+1])){
+   var hd=cells(l),rows=[];i+=2;while(i<L.length&&L[i].indexOf("|")>-1&&L[i].trim()){rows.push(cells(L[i]));i++}
+   o.push('<div class="tscroll"><table><thead><tr>'+hd.map(function(c){return "<th>"+inl(c)+"</th>"}).join("")+"</tr></thead><tbody>"+rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+inl(c)+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table></div>");continue}
+  if(/^\s*>/.test(l)){var q=[];while(i<L.length&&/^\s*>/.test(L[i])){q.push(L[i].replace(/^\s*>\s?/,""));i++}o.push("<blockquote>"+inl(q.join(" "))+"</blockquote>");continue}
+  var li=l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+  if(li){var ord=/\d/.test(li[2]),it=[];
+   while(i<L.length){var m=L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);if(!m)break;it.push('<li style="margin-left:'+Math.min(Math.floor(m[1].length/2),4)*16+'px">'+inl(m[3])+"</li>");i++}
+   o.push((ord?"<ol>":"<ul>")+it.join("")+(ord?"</ol>":"</ul>"));continue}
+  var par=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*>|\s*([-*+]|\d+[.)])\s)/.test(L[i])&&!(L[i].indexOf("|")>-1&&i+1<L.length&&/^\s*\|?\s*:?-{2,}/.test(L[i+1]))){par.push(L[i]);i++}
+  if(!par.length){par.push(L[i]);i++}
+  o.push("<p>"+par.map(inl).join("<br>")+"</p>")}
+ return o.join("")}
+function md(src){
+ var codes=[],out="",last=0,re=/```([\w+-]*)[^\n]*\n([\s\S]*?)(```|$)/g,m;
+ while((m=re.exec(src))){out+=blocks(src.slice(last,m.index));var code=m[2].replace(/\n$/,"");codes.push({lang:m[1]||"",code:code});
+  out+='<div class="code"><div class="ch"><span>'+esc(m[1]||"code")+'</span><span class="sp"></span>'+(/^(html|htm)$/i.test(m[1])?'<button data-a="run">▶ Run</button>':"")+'<button data-a="copy">Copy</button><button data-a="dl">Download</button></div><pre><code>'+esc(code)+"</code></pre></div>";last=re.lastIndex;if(m[0].length===0)re.lastIndex++}
+ out+=blocks(src.slice(last));return {html:out,codes:codes}}
+var EXT={javascript:"js",js:"js",python:"py",py:"py",html:"html",css:"css",json:"json",bash:"sh",sh:"sh",typescript:"ts",ts:"ts",markdown:"md",md:"md",sql:"sql",csv:"csv",yaml:"yml",xml:"xml",java:"java",c:"c",cpp:"cpp"};
+function download(name,text,type){var b=new Blob([text],{type:type||"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function viewer(html){var v=$("viewer");$("vframe").srcdoc=html;v.classList.remove("hidden")}
+function paintBody(node,text){var r=md(text);node.innerHTML=r.html;var bx=node.querySelectorAll(".code");for(var i=0;i<bx.length;i++)bx[i]._c=r.codes[i]}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-a]");if(!b)return;var box=b.closest(".code");if(!box||!box._c)return;var c=box._c,a=b.getAttribute("data-a");
+ if(a==="copy"){(navigator.clipboard?navigator.clipboard.writeText(c.code):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)},function(){b.textContent="Press and hold to copy"})}
+ else if(a==="dl")download("code."+(EXT[c.lang.toLowerCase()]||"txt"),c.code);
+ else if(a==="run")viewer(c.code)});
+function msgEl(m,busy){var d=el("div","message "+m.role);d.appendChild(el("b",null,m.role==="user"?"You":"Assistant"));var c=el("div","mbody");
+ if(m.role==="user"){c.textContent=m.content;c.style.whiteSpace="pre-wrap"}else{if(m.content)paintBody(c,m.content);else c.textContent=busy?"Thinking…":""}
+ d.appendChild(c);
+ if(m.role==="assistant"&&m.content&&!busy){var t=el("div","mtools"),cp=el("button",null,"Copy"),dl=el("button",null,"Download");cp.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(m.content).then(function(){cp.textContent="Copied";setTimeout(function(){cp.textContent="Copy"},1200)})};dl.onclick=function(){download("reply.md",m.content,"text/markdown")};t.appendChild(cp);t.appendChild(dl);d.appendChild(t)}
+ return {d:d,c:c}}
+function toApi(m){if(m.imgs&&m.imgs.length){var parts=[{type:"text",text:m.content}];m.imgs.forEach(function(u){parts.push({type:"image_url",image_url:{url:u}})});return {role:m.role,content:parts}}return {role:m.role,content:m.content}}
+function pick(accept,multi,cb){var f=el("input");f.type="file";f.accept=accept;f.multiple=!!multi;f.onchange=function(){cb(Array.prototype.slice.call(f.files))};f.click()}
+function readText(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error("Could not read "+f.name))};r.readAsText(f)})}
+function readURL(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error("Could not read "+f.name))};r.readAsDataURL(f)})}
 function panelView(p){
  var s=el("section","panel");
  var h=el("header","panel-head"),t=el("div","panel-title");t.appendChild(el("strong",null,p.title));t.appendChild(el("span","project-chip",projName(p.projectId)));h.appendChild(t);
@@ -91,40 +153,65 @@ function panelView(p){
   var o0=el("option",null,st.models.length?"Choose model":"Load models first");o0.value="";sel.appendChild(o0);
   var found=false;st.models.forEach(function(m){var o=el("option",null,m.name||m.id);o.value=m.id;if(m.id===p.modelId){o.selected=true;found=true}sel.appendChild(o)});
   if(p.modelId&&!found){var o=el("option",null,p.modelId);o.value=p.modelId;o.selected=true;sel.appendChild(o)}
-  sel.onchange=function(){p.modelId=sel.value;save()};a.appendChild(sel);}
+  sel.onchange=function(){p.modelId=sel.value;save()};a.appendChild(sel);
+  var dc=el("button","tiny-icon","⬇");dc.title="Download this conversation";dc.onclick=function(){if(!p.messages.length)return;download("conversation.md",p.messages.map(function(m){return "## "+(m.role==="user"?"You":"Assistant")+"\n\n"+m.content}).join("\n\n"),"text/markdown")};a.appendChild(dc);
+  var nc=el("button","tiny-icon","🗑");nc.title="Clear this conversation";nc.onclick=function(){if(p.messages.length&&!confirm("Clear this conversation? Download it first if you want to keep it."))return;p.messages=[];save();render()};a.appendChild(nc);}
  var x=el("button","tiny-icon","✕");x.title="Close panel";x.onclick=function(){st.panels=st.panels.filter(function(q){return q!==p});save();render()};a.appendChild(x);
  h.appendChild(a);s.appendChild(h);
  if(p.kind==="chat"){
   var cp=el("div","chat-panel"),ms=el("div","messages");
-  var err=el("p","error");
-  function paint(){ms.textContent="";if(!p.messages.length){var w=el("div","welcome");w.appendChild(el("h2",null,"What are we building today?"));w.appendChild(el("p",null,"This panel has its own model and conversation."));ms.appendChild(w)}
+  var err=el("p","error"),pend=[];
+  function paint(){ms.textContent="";if(!p.messages.length){var w=el("div","welcome");w.appendChild(el("h2",null,"What are we building today?"));w.appendChild(el("p",null,"This panel has its own model and conversation. Use 📎 to attach files or images."));ms.appendChild(w)}
    else p.messages.forEach(function(m){ms.appendChild(msgEl(m,false).d)});ms.appendChild(err);ms.scrollTop=ms.scrollHeight}
   paint();
+  var chips=el("div","chips");
+  function paintChips(){chips.textContent="";pend.forEach(function(f,i){var c=el("span","chip",(f.img?"🖼 ":"📄 ")+f.name+"  ✕");c.onclick=function(){pend.splice(i,1);paintChips()};chips.appendChild(c)})}
   var comp=el("div","composer"),ta=el("textarea");ta.placeholder="Message this AI panel…";
+  var clip=el("button","tiny-icon","📎");clip.title="Attach files or images";
+  clip.onclick=function(){pick("image/*,.txt,.md,.csv,.json,.js,.ts,.tsx,.jsx,.py,.html,.css,.xml,.yml,.yaml,.sql,.sh,.java,.c,.cpp,.log,text/*",true,async function(fs){
+   for(var i=0;i<fs.length;i++){var f=fs[i];try{
+    if(f.type.indexOf("image/")===0){if(f.size>4e6){err.textContent=f.name+" is over 4 MB.";continue}pend.push({name:f.name,img:await readURL(f)})}
+    else{if(f.size>2e5){err.textContent=f.name+" is over 200 KB; too large to send as text.";continue}pend.push({name:f.name,text:await readText(f)})}}
+    catch(e){err.textContent=e.message}}paintChips()})};
   var send=el("button","send","➤");var busy=false;
   async function go(){
-   var text=ta.value.trim();if(!text||busy)return;ta.value="";err.textContent="";
-   p.messages.push({role:"user",content:text});paint();save();
+   var text=ta.value.trim();if((!text&&!pend.length)||busy)return;err.textContent="";
+   var imgs=[],body=text;
+   pend.forEach(function(f){if(f.img){imgs.push(f.img);body+="\n[Image attached: "+f.name+"]"}else body+="\n\n[File: "+f.name+"]\n```\n"+f.text+"\n```"});
+   ta.value="";pend=[];paintChips();
+   var um={role:"user",content:body.trim(),imgs:imgs};
+   p.messages.push(um);paint();save();
    if(!st.apiKey&&direct()){err.textContent="Add your OpenRouter API key in Settings first.";return}
    if(!p.modelId){err.textContent="Choose a model (Model Dock below, or the menu on this panel).";return}
    busy=true;send.disabled=true;
-   var hist=p.messages.slice(),ans={role:"assistant",content:""};p.messages.push(ans);
-   var ref=msgEl(ans,true);ms.insertBefore(ref.d,err);ms.scrollTop=ms.scrollHeight;
-   try{await stream(p.modelId,hist,function(tk){ans.content+=tk;ref.c.textContent=ans.content;ms.scrollTop=ms.scrollHeight})}
+   var hist=p.messages.map(toApi),ans={role:"assistant",content:""};p.messages.push(ans);
+   var ref=msgEl(ans,true);ms.insertBefore(ref.d,err);ms.scrollTop=ms.scrollHeight;var pending=false;
+   try{await stream(p.modelId,hist,function(tk){ans.content+=tk;if(!pending){pending=true;requestAnimationFrame(function(){pending=false;paintBody(ref.c,ans.content);ms.scrollTop=ms.scrollHeight})}})}
    catch(e){err.textContent=e.message||"Request failed";if(!ans.content){p.messages.pop();ref.d.remove()}}
-   busy=false;send.disabled=false;save();}
+   busy=false;send.disabled=false;save();
+   if(ans.content){var nd=msgEl(ans,false).d;ref.d.replaceWith(nd);ms.scrollTop=ms.scrollHeight}}
   send.onclick=go;ta.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}};
-  comp.appendChild(ta);comp.appendChild(send);cp.appendChild(ms);cp.appendChild(comp);s.appendChild(cp);
+  comp.appendChild(clip);comp.appendChild(ta);comp.appendChild(send);cp.appendChild(ms);cp.appendChild(chips);cp.appendChild(comp);s.appendChild(cp);
  }else if(p.kind==="notes"){
-  var b=el("div","panel-body");b.appendChild(el("div","subtle-label","PROJECT NOTE · AUTOSAVED LOCALLY"));
+  var b=el("div","panel-body"),bar=el("div","toprow");b.appendChild(el("div","subtle-label","PROJECT NOTE · AUTOSAVED LOCALLY"));
   var n=el("textarea","notes-editor");n.placeholder="Capture decisions, ideas, TODOs, and research…";n.value=p.noteText||"";n.oninput=function(){p.noteText=n.value;save()};
-  b.appendChild(n);b.appendChild(el("p","hint","Notes are stored in this browser on this device."));s.appendChild(b);
+  var d1=el("button","secondary","⬇ Download"),u1=el("button","secondary","⬆ Upload text file");
+  d1.onclick=function(){download((p.title||"notes").replace(/[^\w-]+/g,"_")+".txt",n.value)};
+  u1.onclick=function(){pick(".txt,.md,.csv,.json,text/*",false,async function(fs){if(!fs[0])return;try{var t=await readText(fs[0]);n.value=(n.value?n.value+"\n\n":"")+t;p.noteText=n.value;save()}catch(e){alert(e.message)}})};
+  bar.appendChild(d1);bar.appendChild(u1);b.appendChild(n);b.appendChild(bar);b.appendChild(el("p","hint","Notes are stored in this browser on this device."));s.appendChild(b);
  }else{
-  var b2=el("div","panel-body"),ad=el("div","address"),inp=el("input");inp.value=p.url||"";inp.oninput=function(){p.url=inp.value;save()};
-  function open(){var u=inp.value.trim();if(!/^https?:\/\//.test(u))u="https://"+u;inp.value=u;p.url=u;save();window.open(u,"_blank","noopener,noreferrer")}
-  inp.onkeydown=function(e){if(e.key==="Enter")open()};
-  var go2=el("button",null,"Open ↗");go2.onclick=open;ad.appendChild(inp);ad.appendChild(go2);b2.appendChild(ad);
-  var ph=el("div","browser-placeholder");ph.appendChild(el("strong",null,"Browser workspace"));ph.appendChild(el("span",null,"For safety, websites open in a separate browser tab."));b2.appendChild(ph);s.appendChild(b2);
+  var b2=el("div","panel-body"),ad=el("div","address"),inp=el("input");inp.value=p.url||"";inp.placeholder="Type a web address";
+  var fr=el("iframe","bframe");fr.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");fr.setAttribute("referrerpolicy","no-referrer");
+  function norm(){var u=inp.value.trim();if(!u)return "";if(!/^https?:\/\//i.test(u))u="https://"+u;return u}
+  function openIn(){var u=norm();if(!u)return;inp.value=u;p.url=u;save();fr.src=u;note.classList.remove("hidden")}
+  inp.onkeydown=function(e){if(e.key==="Enter")openIn()};
+  var g=el("button",null,"Go"),rl=el("button",null,"↻"),ext=el("button",null,"↗");rl.title="Reload";ext.title="Open in a new tab";
+  g.onclick=openIn;rl.onclick=function(){if(fr.src)fr.src=fr.src};ext.onclick=function(){var u=norm();if(u)window.open(u,"_blank","noopener,noreferrer")};
+  ad.appendChild(inp);ad.appendChild(g);ad.appendChild(rl);ad.appendChild(ext);b2.appendChild(ad);
+  var note=el("p","hint hidden","If the page stays blank, that site doesn't allow being shown inside other apps (Google, GitHub, X, banks and many others). Tap ↗ to open it in a new tab.");
+  b2.appendChild(note);b2.appendChild(fr);
+  if(p.url&&p.url!=="https://example.com"){fr.src=p.url;note.classList.remove("hidden")}
+  s.appendChild(b2);
  }
  return s}
 function render(){
@@ -160,6 +247,9 @@ function readSettings(){st.apiKey=$("key").value.trim();st.base=$("base").value.
 $("bSave").onclick=function(){readSettings();$("status").textContent=st.remember?"Saved on this device.":"Key held in memory for this session only."};
 $("bTest").onclick=async function(){readSettings();$("status").textContent="Testing…";try{$("status").textContent=await testKey()}catch(e){$("status").textContent=e.message}};
 $("bLoad").onclick=async function(){readSettings();$("status").textContent="Loading models…";await loadModels();if(st.models.length)$("status").textContent=st.models.length+" models loaded."};
+$("vclose").onclick=function(){$("viewer").classList.add("hidden");$("vframe").srcdoc=""};
+$("bBack").onclick=function(){download("workspace-backup.json",JSON.stringify(snap(),function(k,v){return k==="imgs"?undefined:v},1),"application/json")};
+$("bRest").onclick=function(){pick(".json,application/json",false,async function(fs){if(!fs[0])return;try{var d=JSON.parse(await readText(fs[0]));if(!Array.isArray(d.projects)||!Array.isArray(d.panels))throw new Error("Not a workspace backup.");if(!confirm("Replace the current workspace with this backup?"))return;st.projects=d.projects;st.panels=d.panels.filter(function(x){return x&&["chat","notes","browser"].indexOf(x.kind)>-1&&Array.isArray(x.messages)});st.active=d.active||d.projects[0].id;st.favorites=d.favorites||[];save();render();$("status").textContent="Backup restored."}catch(e){$("status").textContent=e.message||"Could not restore."}})};
 render();loadModels();
 })();
 </script></body></html>
