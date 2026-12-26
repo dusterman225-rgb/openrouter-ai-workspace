@@ -20,7 +20,7 @@
 <body>
 <div class="app-shell">
   <header class="topbar"><div class="brand"><div class="brand-mark">O</div><div><strong>OpenRouter Workspace</strong><small>Multi-model studio</small></div></div>
-    <nav class="tools"><button id="bNotes">＋ Notes</button><button id="bProj">＋ Project</button><button id="bBrowser">＋ Browser</button></nav>
+    <nav class="tools"><button id="bNotes">＋ Notes</button><button id="bProj">＋ Project</button><button id="bBrowser">＋ Browser</button><button id="bLib">📚 Library</button></nav>
     <select class="project-select" id="projSel"></select>
     <button class="icon-button" id="bSettings" title="Settings">⚙ Settings</button>
   </header>
@@ -184,7 +184,7 @@ function panelView(p){
    if(!st.apiKey&&direct()){err.textContent="Add your OpenRouter API key in Settings first.";return}
    if(!p.modelId){err.textContent="Choose a model (Model Dock below, or the menu on this panel).";return}
    busy=true;send.disabled=true;
-   var hist=p.messages.map(toApi),ans={role:"assistant",content:""};p.messages.push(ans);
+   var hist=(await ctxPrefix(p.projectId)).concat(p.messages.map(toApi)),ans={role:"assistant",content:""};p.messages.push(ans);
    var ref=msgEl(ans,true);ms.insertBefore(ref.d,err);ms.scrollTop=ms.scrollHeight;var pending=false;
    try{await stream(p.modelId,hist,function(tk){ans.content+=tk;if(!pending){pending=true;requestAnimationFrame(function(){pending=false;paintBody(ref.c,ans.content);ms.scrollTop=ms.scrollHeight})}})}
    catch(e){err.textContent=e.message||"Request failed";if(!ans.content){p.messages.pop();ref.d.remove()}}
@@ -250,6 +250,136 @@ $("bLoad").onclick=async function(){readSettings();$("status").textContent="Load
 $("vclose").onclick=function(){$("viewer").classList.add("hidden");$("vframe").srcdoc=""};
 $("bBack").onclick=function(){download("workspace-backup.json",JSON.stringify(snap(),function(k,v){return k==="imgs"?undefined:v},1),"application/json")};
 $("bRest").onclick=function(){pick(".json,application/json",false,async function(fs){if(!fs[0])return;try{var d=JSON.parse(await readText(fs[0]));if(!Array.isArray(d.projects)||!Array.isArray(d.panels))throw new Error("Not a workspace backup.");if(!confirm("Replace the current workspace with this backup?"))return;st.projects=d.projects;st.panels=d.panels.filter(function(x){return x&&["chat","notes","browser"].indexOf(x.kind)>-1&&Array.isArray(x.messages)});st.active=d.active||d.projects[0].id;st.favorites=d.favorites||[];save();render();$("status").textContent="Backup restored."}catch(e){$("status").textContent=e.message||"Could not restore."}})};
+/* ---- Project library: files, Claude import, handoff, bundle export ---- */
+var IDB=null;
+function idb(){return IDB||(IDB=new Promise(function(res,rej){var r=indexedDB.open("orw-lib",1);r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("files",{keyPath:"id"});d.createObjectStore("convs",{keyPath:"id"})};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error||new Error("Storage unavailable"))}}))}
+function dbAll(store){return idb().then(function(d){return new Promise(function(res,rej){var q=d.transaction(store).objectStore(store).getAll();q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function dbPut(store,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction(store,"readwrite");t.objectStore(store).put(v);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+function dbDel(store,id){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction(store,"readwrite");t.objectStore(store).delete(id);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+var BUDGET=150000,LASTMSG="",HMSG="";
+async function ctxPrefix(pid){
+ var out=[];try{
+  var files=(await dbAll("files")).filter(function(f){return f.projectId===pid&&f.on});
+  var notes=st.panels.filter(function(p){return p.kind==="notes"&&p.projectId===pid&&p.noteText&&p.noteText.trim()});
+  if(!files.length&&!notes.length)return out;
+  var s="You are helping with the project \""+projName(pid)+"\". The user's saved project material follows. Treat it as the current state of the project and continue from it. If something is not in this material, say so instead of guessing.\n",left=BUDGET,skipped=[];
+  notes.forEach(function(n){var t=n.noteText.slice(0,40000);if(t.length<=left){s+="\n=== PROJECT NOTES ("+n.title+") ===\n"+t+"\n";left-=t.length}});
+  files.sort(function(a,b){return a.name<b.name?-1:1}).forEach(function(f){if(f.text.length<=left){s+="\n=== FILE: "+f.name+" ===\n"+f.text+"\n";left-=f.text.length}else skipped.push(f.name)});
+  if(skipped.length)s+="\n(Files not included because the size limit was reached: "+skipped.join(", ")+")\n";
+  out.push({role:"system",content:s})}catch(e){}
+ return out}
+/* minimal zip reader (store + deflate) */
+async function unzip(buf){
+ var dv=new DataView(buf),u8=new Uint8Array(buf),e=-1;
+ for(var i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error("Not a zip file.");
+ var n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true),res={};
+ for(var k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  var meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  var name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  if(/\/$/.test(name))continue;
+  var lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),st0=off+30+lnl+lxl,data=u8.subarray(st0,st0+csz);
+  if(meth===0)res[name]=data;
+  else if(meth===8){if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot open zip files. Unzip it first and pick conversations.json.");
+   var ds=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));res[name]=new Uint8Array(await new Response(ds).arrayBuffer())}}
+ return res}
+function u8text(u){return new TextDecoder().decode(u)}
+function msgText(m){
+ var t="";
+ if(Array.isArray(m.content)){m.content.forEach(function(c){if(c&&c.type==="text"&&c.text)t+=(t?"\n":"")+c.text})}
+ if(!t)t=m.text||"";
+ (m.attachments||[]).forEach(function(a){if(a&&a.extracted_content)t+="\n\n[File: "+(a.file_name||"attachment")+"]\n```\n"+String(a.extracted_content).slice(0,60000)+"\n```"});
+ return t.trim()}
+function parseConvs(arr){
+ return (Array.isArray(arr)?arr:[]).filter(function(c){return c&&Array.isArray(c.chat_messages)}).map(function(c){
+  var ms=c.chat_messages.map(function(m){return {role:m.sender==="human"?"user":"assistant",content:msgText(m),imgs:[]}}).filter(function(m){return m.content});
+  return {title:c.name||"Untitled",created:c.created_at||"",messages:ms}}).filter(function(c){return c.messages.length})}
+function parseProjects(arr){
+ var out=[];(Array.isArray(arr)?arr:[]).forEach(function(p){if(!p)return;
+  (p.docs||p.files||[]).forEach(function(d){var t=d.content||d.text||"";if(t)out.push({name:(p.name||"project")+"/"+(d.filename||d.file_name||"file.txt"),text:t})});
+  if(p.prompt_template)out.push({name:(p.name||"project")+"/instructions.txt",text:p.prompt_template})});
+ return out}
+function stripName(n){return n.replace(/^.*\//,"")}
+/* UI */
+var LB=null;
+function modalShell(title){
+ var bd=el("div","modal-backdrop"),m=el("div","settings-modal"),h=el("div","modal-head");h.appendChild(el("h2",null,title));
+ var x=el("button","tiny-icon","✕");x.onclick=function(){bd.remove()};h.appendChild(x);m.appendChild(h);bd.appendChild(m);document.body.appendChild(bd);
+ m.style.maxHeight="88vh";m.style.overflowY="auto";return {bd:bd,m:m}}
+function sec(m,t){m.appendChild(el("label",null,t))}
+function hint(m,t){var p=el("p","hint",t);m.appendChild(p);return p}
+async function openLib(){
+ var L=modalShell("Project library: "+projName(st.active)),m=L.m,pid=st.active;
+ var body=el("div");m.appendChild(body);
+ async function paint(){
+  body.textContent="";
+  var files=(await dbAll("files")).filter(function(f){return f.projectId===pid}).sort(function(a,b){return a.name<b.name?-1:1});
+  var convs=(await dbAll("convs")).filter(function(c){return c.projectId===pid});
+  var used=files.filter(function(f){return f.on}).reduce(function(a,f){return a+f.text.length},0);
+  sec(body,"Project files");
+  hint(body,"Ticked files are sent to the AI with every message in this project, so any model can read them. Sending: "+used.toLocaleString()+" of "+BUDGET.toLocaleString()+" characters (about "+Math.round(used/4).toLocaleString()+" tokens). Large projects can cost more per message.");
+  var row=el("div","settings-actions");
+  var add=el("button","primary","＋ Add files");add.onclick=function(){pick("*/*",true,async function(fs){var bad=[];for(var i=0;i<fs.length;i++){var f=fs[i];if(f.size>1e6){bad.push(f.name+" (over 1 MB)");continue}try{var t=await readText(f);if(/\u0000/.test(t.slice(0,2000))){bad.push(f.name+" (not text)");continue}await dbPut("files",{id:"f"+Date.now()+Math.random().toString(36).slice(2,6),projectId:pid,name:f.webkitRelativePath||f.name,text:t,on:true})}catch(e){bad.push(f.name)}}if(bad.length)alert("Skipped: "+bad.join(", "));paint()})};row.appendChild(add);
+  var addf=el("button","secondary","＋ Add a folder");addf.onclick=function(){var i=el("input");i.type="file";i.multiple=true;i.setAttribute("webkitdirectory","");i.onchange=async function(){var fs=Array.prototype.slice.call(i.files),bad=0;for(var k=0;k<fs.length;k++){var f=fs[k];if(f.size>1e6||/node_modules|\.git\//.test(f.webkitRelativePath)){bad++;continue}try{var t=await readText(f);if(/\u0000/.test(t.slice(0,2000))){bad++;continue}await dbPut("files",{id:"f"+Date.now()+Math.random().toString(36).slice(2,6),projectId:pid,name:f.webkitRelativePath||f.name,text:t,on:true})}catch(e){bad++}}if(bad)alert(bad+" files skipped (too big, not text, or in node_modules/.git).");paint()};i.click()};row.appendChild(addf);
+  body.appendChild(row);
+  if(!files.length)hint(body,"No files yet.");
+  files.forEach(function(f){var r=el("div","toprow"),c=el("input");c.type="checkbox";c.checked=!!f.on;c.onchange=function(){f.on=c.checked;dbPut("files",f).then(paint)};
+   var nm=el("span",null,f.name+"  ·  "+f.text.length.toLocaleString()+" chars");nm.style.cssText="flex:1;font-size:11px;word-break:break-all";
+   var v=el("button","tiny-icon","👁");v.onclick=function(){download(stripName(f.name),f.text)};v.title="Download";
+   var d=el("button","tiny-icon","🗑");d.onclick=function(){if(confirm("Remove "+f.name+" from this project?"))dbDel("files",f.id).then(paint)};
+   r.appendChild(c);r.appendChild(nm);r.appendChild(v);r.appendChild(d);body.appendChild(r)});
+  sec(body,"Bring a project over from Claude");
+  hint(body,"In the Claude app: Settings > Privacy > Export data. Claude emails you a zip. Pick that zip (or the conversations.json / projects.json inside it) here. Everything is read on this device; nothing is uploaded anywhere except what you later send to the AI model you choose.");
+  var imp=el("button","primary","⬆ Import Claude export");imp.onclick=function(){pick(".zip,.json,application/zip,application/json",false,async function(fs){
+   if(!fs[0])return;LASTMSG="";st0.textContent="Reading…";try{
+    var cv=[],pf=[];
+    if(/\.zip$/i.test(fs[0].name)){var z=await unzip(await fs[0].arrayBuffer());for(var nm in z){var b=nm.replace(/^.*\//,"");if(b==="conversations.json")cv=cv.concat(parseConvs(JSON.parse(u8text(z[nm]))));else if(b==="projects.json")pf=pf.concat(parseProjects(JSON.parse(u8text(z[nm]))))}}
+    else{var d=JSON.parse(await readText(fs[0]));var a=parseConvs(d);if(a.length)cv=a;else pf=parseProjects(d)}
+    if(!cv.length&&!pf.length)throw new Error("No conversations or project files found in that file.");
+    for(var i=0;i<cv.length;i++)await dbPut("convs",{id:"c"+Date.now()+"-"+i,projectId:pid,title:cv[i].title,created:cv[i].created,messages:cv[i].messages});
+    for(var j=0;j<pf.length;j++)if(pf[j].text.length<=1e6)await dbPut("files",{id:"f"+Date.now()+"-"+j,projectId:pid,name:pf[j].name,text:pf[j].text,on:true});
+    LASTMSG="Imported "+cv.length+" conversations and "+pf.length+" project files.";paint()}catch(e){st0.textContent=e.message}})};
+  body.appendChild(imp);var st0=hint(body,LASTMSG);
+  if(convs.length){sec(body,"Imported conversations ("+convs.length+")");
+   convs.sort(function(a,b){return (b.created||"")<(a.created||"")?-1:1}).slice(0,200).forEach(function(c){
+    var r=el("div","toprow"),nm=el("span",null,c.title+"  ·  "+c.messages.length+" msgs  ·  "+(c.created||"").slice(0,10));nm.style.cssText="flex:1;font-size:11px";
+    var o=el("button","secondary","Continue");o.title="Open as an AI panel";o.onclick=function(){
+     var ms=c.messages.slice(-60).map(function(x){return {role:x.role,content:x.content,imgs:[]}});
+     st.panels.push({id:"chat-"+Date.now(),kind:"chat",title:"Claude: "+c.title.slice(0,30),modelId:"",projectId:pid,messages:ms,noteText:"",url:""});save();render();L.bd.remove();
+     if(c.messages.length>60)alert("Opened the last 60 of "+c.messages.length+" messages. Choose a model in the new panel, then keep going. Use Handoff note to carry the earlier part.")};
+    var d=el("button","tiny-icon","🗑");d.onclick=function(){if(confirm("Delete this imported copy?"))dbDel("convs",c.id).then(paint)};
+    r.appendChild(nm);r.appendChild(o);r.appendChild(d);body.appendChild(r)})}
+  sec(body,"Pick up where you left off");
+  hint(body,"Handoff note: the AI reads your project files and notes plus the conversation you choose, then writes a status note (what is done, what is next, decisions) into Project Notes. Notes are sent with every message, so every model continues from the same place.");
+  var hs=el("select");convs.concat(st.panels.filter(function(p){return p.kind==="chat"&&p.projectId===pid&&p.messages.length}).map(function(p){return {id:"p:"+p.id,title:"Open panel: "+p.title,messages:p.messages}})).forEach(function(c){var o=el("option",null,c.title);o.value=c.id;hs.appendChild(o)});
+  var hb=el("button","primary","Write handoff note");var hst=hint(body,HMSG);
+  hb.onclick=async function(){
+   var model=(st.panels.filter(function(p){return p.kind==="chat"&&p.projectId===pid&&p.modelId})[0]||{}).modelId;
+   if(!model){hst.textContent="Choose a model in one of your AI panels first.";return}
+   if(!st.apiKey&&direct()){hst.textContent="Add your OpenRouter key in Settings first.";return}
+   var sel=hs.value,msgs=null;if(sel.indexOf("p:")===0){var pp=st.panels.filter(function(p){return "p:"+p.id===sel})[0];msgs=pp&&pp.messages}else{var cc=convs.filter(function(c){return c.id===sel})[0];msgs=cc&&cc.messages}
+   var tr=(msgs||[]).map(function(x){return (x.role==="user"?"USER: ":"ASSISTANT: ")+x.content}).join("\n\n");if(tr.length>90000)tr="[earlier part omitted]\n\n"+tr.slice(-90000);
+   HMSG="";hb.disabled=true;hst.textContent="Writing…";var out="";
+   try{var pre=await ctxPrefix(pid);
+    await stream(model,pre.concat([{role:"user",content:"Write a handoff note so someone can continue this project with no other context. Use these headings: Goal, Where things stand, Decisions made, Files and what each does, Open problems, Next steps. Be specific and honest; do not invent anything that is not in the material.\n\nCONVERSATION:\n"+(tr||"(none)")}]),function(t){out+=t});
+    var np=st.panels.filter(function(p){return p.kind==="notes"&&p.projectId===pid})[0];
+    if(!np){np={id:"notes-"+Date.now(),kind:"notes",title:"Project Notes",projectId:pid,messages:[],noteText:"",url:""};st.panels.push(np)}
+    np.noteText=(np.noteText?np.noteText+"\n\n":"")+"=== HANDOFF NOTE "+new Date().toISOString().slice(0,10)+" ===\n"+out;save();render();HMSG="Done. It is in Project Notes. Read it and fix anything wrong, since the AI wrote it.";paint()
+   }catch(e){hst.textContent=e.message||"Failed"}hb.disabled=false};
+  var hr=el("div","settings-actions");hr.appendChild(hs);hr.appendChild(hb);body.appendChild(hr);
+  sec(body,"Take it back to Claude");
+  hint(body,"Makes one text file with your notes, files and conversations from this project. Add it to a Claude project (or a Claude chat) and Claude can read it. This is a manual copy, not a live link.");
+  var eb=el("button","secondary","⬇ Download project bundle");eb.onclick=async function(){
+   var s="# Project: "+projName(pid)+"\n\nExported "+new Date().toISOString().slice(0,10)+"\n";
+   st.panels.filter(function(p){return p.kind==="notes"&&p.projectId===pid&&p.noteText}).forEach(function(n){s+="\n\n## Notes: "+n.title+"\n\n"+n.noteText});
+   files.forEach(function(f){s+="\n\n## File: "+f.name+"\n\n```\n"+f.text+"\n```"});
+   st.panels.filter(function(p){return p.kind==="chat"&&p.projectId===pid&&p.messages.length}).forEach(function(p){s+="\n\n## Conversation: "+p.title+"\n\n"+p.messages.map(function(x){return "**"+(x.role==="user"?"You":"Assistant")+":** "+x.content}).join("\n\n")});
+   download((projName(pid)||"project").replace(/[^\w-]+/g,"_")+"-bundle.md",s,"text/markdown")};
+  body.appendChild(eb)}
+ try{await paint()}catch(e){hint(m,"Storage is not available in this browser: "+e.message)}}
+$("bLib").onclick=openLib;
+
 render();loadModels();
 })();
 </script></body></html>
